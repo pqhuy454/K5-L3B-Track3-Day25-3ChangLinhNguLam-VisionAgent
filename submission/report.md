@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Phạm Quốc Huy | 2A202603897 | Infra & Sweep Lead (trưởng nhóm) | TODO |
 | Đặng Đức Minh | 2A202603886 | Data & Probe Lead | TODO |
-| Trần Bảo Long | 2A202604012 | Core Pipeline Lead | TODO |
+| Trần Bảo Long | 2A202604012 | Core Pipeline Lead | `pipeline.enforce_consistency`, `overlay.py`; chạy main + overlays; report mục 4, 7 |
 
 ## 1. Dataset (BYOD)
 
@@ -58,13 +58,29 @@ Main và stress không gửi max_pixels, nên các prediction đó chạy ở m�
 
 ## 4. Region IoU & Decision Accuracy
 
-TODO: bảng per-image (IoU, IoU@0.5, decision, gold, strict joint) cho damage / pod / invoice;
-báo riêng mIoU, IoU@0.5, Decision Accuracy và Strict Joint Pass (kèm 95% Wilson CI).
-Tuỳ chọn — bảng 2×2 (đếm số ảnh main), ô "decision đúng nhưng bằng chứng sai" là lỗi nguy hiểm nhất vì nhìn như đúng (TODO: thay tên ô bằng số ảnh, xoá chữ TODO khi điền):
+Baseline, `predictions_main.jsonl` (Qwen3-VL-4B, convention norm1000/xyxy).
+
+| image_id | category | trace_id | pred box | gold box | IoU | IoU@0.5 | decision | gold | strict joint |
+|---|---|---|---|---|---|---|---|---|---|
+| dmg_01 | damage | `d4b51163245a4ece` | [255, 166, 683, 706] | [252, 160, 682, 704] | 0.976 | ✅ | APPROVE | APPROVE | ✅ |
+| pod_01 | pod | `9116beb2761941ce` | [135, 447, 738, 506] | [428, 436, 755, 492] | 0.349 | ❌ | APPROVE | APPROVE | ❌ |
+| inv_01 | invoice | `3e743757ba1b4649` | [172, 512, 724, 577] | [170, 508, 742, 584] | 0.825 | ✅ | APPROVE | APPROVE | ✅ |
+
+| Metric | Giá trị | 95% Wilson CI (N=3) |
+|---|---|---|
+| mIoU | 0.717 | — |
+| IoU@0.5 | 2/3 = 0.667 | [0.208, 0.939] |
+| Decision Accuracy | 3/3 = 1.000 | [0.438, 1.000] |
+| Strict Joint Pass | 2/3 = 0.667 | [0.208, 0.939] |
+
+Bảng 2×2 (số ảnh main):
 | | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
 |---|---|---|
-| Decision đúng | strict pass | **đúng quyết định, sai bằng chứng** |
-| Decision sai | đúng chỗ, sai kết luận | sai cả hai |
+| Decision đúng | 2 | **1** (pod_01) |
+| Decision sai | 0 | 0 |
+
+Decision Accuracy 3/3 nhưng Strict Joint chỉ 2/3: `pod_01` rơi vào ô nguy hiểm nhất, tức đúng quyết định nhưng sai bằng chứng (xem mục 7).
+N=3 nên CI rất rộng; không thể kết luận tổng quát về độ chính xác của model.
 
 ## 5. Correct Abstention
 
@@ -79,13 +95,28 @@ Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/i
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+**Ca chọn:** `pod_01` (has_handwriting=true), trace_id `9116beb2761941ce`.
+
+![](overlays/pod_01.png)
+
+- **Gold box (xanh)** `[428, 436, 755, 492]`: chỉ bao chữ ký viết tay "T. Tester" bên phải nhãn "Received by:".
+- **Pred box (đỏ)** `[135, 447, 738, 506]`: bao cả nhãn in "Received by:" lẫn gần hết chữ ký, lệch hẳn sang trái, cắt mất phần cuối chữ ký (x 738 so với 755).
+- **raw_response:** `{"bbox_2d": [135, 447, 738, 506], "rationale": "The delivery slip shows a handwritten signature under 'Received by:', indicating the package was signed for.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`
+- IoU = 0.349 < 0.5, nên ca này fail strict joint dù decision APPROVE đúng với gold.
+
+**Nguyên nhân gốc: lỗi grounding (khoanh sai phạm vi), không phải lỗi đọc hay lỗi độ phân giải.**
+- *Không phải lỗi ngôn ngữ/đọc:* rationale nhận đúng có chữ ký viết tay gắn với trường "Received by:", nên model hiểu đúng nội dung.
+- *Không phải lỗi độ phân giải:* toạ độ y của pred (447–506) khớp dòng chữ ký trong gold (436–492), và biên phải gần đúng. Model định vị đúng dòng, chỉ sai ở chỗ gộp cả nhãn in vào vùng bằng chứng.
+- *Grounding:* model coi "trường Received by: + chữ ký" là một vùng, thay vì chỉ khoanh nét chữ ký. Với POD, bằng chứng thật là chữ ký chứ không phải nhãn in, nên box này nhìn như đúng nhưng không chứng minh được gì.
+- Đối chiếu: `inv_01` (cũng có chữ viết tay) đạt IoU 0.825, model đọc đúng "250,000 VND". Vậy chữ viết tay không làm model đọc sai; vấn đề nằm ở việc chọn phạm vi box.
+
+**Đối chiếu với độ phân giải (trace + bảng sweep):**
+- Trace `9116beb2761941ce` cho thấy main gửi ảnh 1200×1600 với `max_pixels=None`. Server xử lý ở 544×704 = **374 visual tokens**, tương đương mức cao nhất của sweep (401408 → 384 tokens).
+- Bảng sweep (ảnh `sweep_damage`): visual tokens tăng 40 → 96 → 187 → 384 nhưng IoU không tăng theo (0.405 → 0.196 → 0.196 → 0.339). Không mức nào giữ được box (sweet spot = None).
+- Vậy trong lab này, tăng độ phân giải không cải thiện độ chính xác box một cách đơn điệu. `pod_01` đã chạy ở mức token cao nhất mà vẫn khoanh sai phạm vi, càng cho thấy lỗi nằm ở grounding chứ không phải ở độ phân giải.
+- User prompt cho phép "bbox_2d = the package or the signature", nhưng không nói rõ chỉ khoanh nét chữ ký. Sự mơ hồ này có thể khiến model gộp cả nhãn "Received by:".
+
+**Giới hạn:** chỉ có 1 lần chạy main (N=1 cho ca này). Main không có cờ `max_pixels` nên không chạy lại `pod_01` ở độ phân giải khác. Sweep đo trên ảnh damage chứ không phải ảnh chữ viết tay, nên chỉ là bằng chứng gián tiếp.
 
 ## 8. Kết luận & hạn chế
 

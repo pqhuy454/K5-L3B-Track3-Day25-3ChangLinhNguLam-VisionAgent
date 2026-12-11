@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | 1 | Phạm Quốc Huy | 2A202603897 | Infra & Sweep Lead (trưởng nhóm) | TODO |
 | 2 | Đặng Đức Minh | 2A202603886 | Data & Probe Lead | TODO |
-| 3 | Trần Bảo Long | 2A202604012 | Core Pipeline Lead | TODO |
+| 3 | Trần Bảo Long | 2A202604012 | Core Pipeline Lead | `enforce_consistency`, overlay, chạy main/overlays, report mục 4 & 7 |
 
 Nhóm 3 người: đã xoá dòng 4 ở đây. Còn phải xoá dòng 4 trong mục 0 của `submission/report.md` (`submission/group_info.json` đã xong). Phần Stress Test & QA chia cho 3 người như cột đóng góp.
 
@@ -42,6 +42,6 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 ## TranBaoLong-2A202604012
 
 - Vai trò: Core Pipeline Lead
-- Phần đã làm (file / commit):
+- Phần đã làm (file / commit): `src/lab25/pipeline.py` (`enforce_consistency`), `src/lab25/overlay.py` (`norm1000_to_pixels`, `draw_overlay`) — commit `0fe6ded`; chạy main → `submission/predictions_main.jsonl` — commit `b60c4b6`; `submission/overlays/`; report mục 4 và 7
 - Điều đã hiểu được:
 - Khó khăn và cách xử lý:
