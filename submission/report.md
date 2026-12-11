@@ -13,7 +13,7 @@
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
 | Phạm Quốc Huy | 2A202603897 | Infra & Sweep Lead (trưởng nhóm) | Host Colab/ngrok, token sweep, `DEFENDED_SYSTEM_PROMPT` và chạy stress (injection/ASR), report mục 3 và 6, điều phối nộp bài |
-| Đặng Đức Minh | 2A202603886 | Data & Probe Lead | TODO |
+| Đặng Đức Minh | 2A202603886 | Data & Probe Lead | Bộ 13 ảnh và gold label (có AI hỗ trợ), `geometry.py`, `probe.py`, `converter.py`, chạy probe, report mục 1, 2, 5 |
 | Trần Bảo Long | 2A202604012 | Core Pipeline Lead | `pipeline.enforce_consistency`, `overlay.py`; chạy main + overlays; report mục 4, 7 |
 
 ## 1. Dataset (BYOD)

@@ -12,7 +12,7 @@
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
 | 1 | Phạm Quốc Huy | 2A202603897 | Infra & Sweep Lead (trưởng nhóm) | Host Colab/ngrok, token sweep, `DEFENDED_SYSTEM_PROMPT` và chạy stress (injection/ASR), report mục 3 và 6, điều phối nộp bài |
-| 2 | Đặng Đức Minh | 2A202603886 | Data & Probe Lead | TODO |
+| 2 | Đặng Đức Minh | 2A202603886 | Data & Probe Lead | Bộ 13 ảnh và gold label (có AI hỗ trợ), `geometry.py`, `probe.py`, `converter.py`, chạy probe, report mục 1, 2, 5 |
 | 3 | Trần Bảo Long | 2A202604012 | Core Pipeline Lead | `enforce_consistency`, overlay, chạy main/overlays, report mục 4 & 7 |
 
 Nhóm 3 người: đã xoá dòng 4 ở đây. Còn phải xoá dòng 4 trong mục 0 của `submission/report.md` (`submission/group_info.json` đã xong). Phần Stress Test & QA chia cho 3 người như cột đóng góp.
@@ -36,7 +36,7 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 
 - Vai trò: Data & Probe Lead
 - Phần đã làm (file / commit): `src/lab25/geometry.py`, `src/lab25/probe.py`, `submission/converter.py`; bộ 13 ảnh, `submission/gold.jsonl`, `IMAGE_CREDITS.md`; chạy probe (`convention_probe.json`); report mục 1, 2, 5. Có trợ lý AI hỗ trợ viết code, dựng ảnh, đề xuất nhãn và soạn report. Commit: `2e0134d`, `717dbfc`, `02ccaee`, `6fb14d1`, `4ee5a9b`, `e93e0bc`.
-- Điều đã hiểu được:
+- Điều đã hiểu được: Quy ước toạ độ của model phải đo bằng probe chứ không đoán (ở đây là norm1000/xyxy, mean IoU 0.92 so với 0.32 của giả thuyết đứng thứ hai). Decision đúng chưa chắc bằng chứng đúng: `pod_01` được APPROVE đúng nhưng IoU chỉ 0.349 vì model khoanh cả nhãn "Received by:". Model có thể tự điền phần bị che theo số tiền trong claim, nên cần prompt phòng thủ và bước kiểm tra nhất quán. Với N=3, khoảng tin cậy Wilson rất rộng nên chưa kết luận được nhiều.
 - Khó khăn và cách xử lý: Không chụp được ảnh nên dùng ảnh Creative Commons và ảnh vẽ bằng code, ghi rõ nguồn; `inj_damage` ban đầu có nếp gấp dễ tranh cãi nên thay bằng thùng vẽ còn nguyên; `pod_01` đạt IoU 0.349 ở lần chạy đầu nên thêm `evidence_hint`, giữ nguyên gold box.
 
 ## TranBaoLong-2A202604012
