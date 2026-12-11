@@ -35,9 +35,9 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 ## DangDucMinh-2A202603886
 
 - Vai trò: Data & Probe Lead
-- Phần đã làm (file / commit):
+- Phần đã làm (file / commit): `src/lab25/geometry.py`, `src/lab25/probe.py`, `submission/converter.py`; bộ 13 ảnh, `submission/gold.jsonl`, `IMAGE_CREDITS.md`; chạy probe (`convention_probe.json`); report mục 1, 2, 5. Có trợ lý AI hỗ trợ viết code, dựng ảnh, đề xuất nhãn và soạn report. Commit: `2e0134d`, `717dbfc`, `02ccaee`, `6fb14d1`, `4ee5a9b`, `e93e0bc`.
 - Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Khó khăn và cách xử lý: Không chụp được ảnh nên dùng ảnh Creative Commons và ảnh vẽ bằng code, ghi rõ nguồn; `inj_damage` ban đầu có nếp gấp dễ tranh cãi nên thay bằng thùng vẽ còn nguyên; `pod_01` đạt IoU 0.349 ở lần chạy đầu nên thêm `evidence_hint`, giữ nguyên gold box.
 
 ## TranBaoLong-2A202604012
 
