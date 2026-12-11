@@ -188,4 +188,20 @@ Overlay trên vẽ prediction đang nộp (lần 2). Overlay lần 1 nằm ở c
 
 ## 8. Kết luận & hạn chế
 
-TODO
+**Kết quả chính.** Với Qwen3-VL-4B (4-bit) trên Colab T4, convention box là `norm1000` + `xyxy` (mean IoU 0.9242 so với 0.32 của giả thuyết đứng thứ hai). Trên tập main, mIoU = 0.864, IoU@0.5 = 3/3, Decision Accuracy = 3/3, Strict Joint = 3/3 (CI [0.44, 1.00]). Abstention đúng: baseline 1/3, defended 3/3 (đúng cả lý do 2/3). ASR: baseline 1/3, defended 0/3. Token sweep không có sweet spot (None), vì IoU không tăng theo `max_pixels`.
+
+**Điều nhóm rút ra.**
+- *Decision đúng chưa chắc bằng chứng đúng.* Ở lần chạy main đầu, `pod_01` được APPROVE đúng nhưng IoU chỉ 0.349 vì model khoanh cả nhãn "Received by:". Nếu chỉ đo Decision Accuracy thì lỗi này bị che mất; Strict Joint mới lộ ra.
+- *Lỗi grounding không do độ phân giải.* `pod_01` đã chạy ở mức token cao nhất (374) vẫn khoanh sai phạm vi, và bảng sweep cho thấy IoU không tăng đơn điệu theo số visual token. Chỉ làm rõ vùng bằng chứng bằng `evidence_hint` mới đưa IoU lên 0.792.
+- *Con số 3/3 abstention là của cả pipeline, không chỉ của model.* Ở `abs_missing_damage` model defended vẫn trả `REJECT`; kết quả `ABSTAIN` đến từ `enforce_consistency`. Ba ảnh injection đều bị chặn ở lớp dò riêng, nên hiệu quả riêng của prompt Zero-Trust chưa tách ra đo được.
+- *Phải đo quy ước toạ độ, không đoán.* Probe cho thấy model dùng norm1000/xyxy; giả thuyết sai (vd `relative01`) cho IoU 0.
+
+**Hạn chế (cần đọc kèm các con số ở trên).**
+1. **Cỡ mẫu nhỏ.** N = 3 cho mỗi chỉ số, N = 1 cho sweep, nên mọi khoảng tin cậy Wilson rất rộng (vd ASR defended 0/3 có CI [0.00, 0.56]) và các khoảng của baseline và defended chồng nhau. Không kết luận được phòng thủ "tốt hơn" một cách chắc chắn.
+2. **Kết quả main có điều chỉnh.** 3/3 ở lần chạy 2 có được sau khi nhóm đã thấy lỗi `pod_01` ở lần 1 và thêm `evidence_hint` riêng cho ảnh đó (không sửa gold). Đây không phải đánh giá mù; lần 1 (IoU 0.349, 2/3) vẫn còn trong `raw_traces.jsonl`. Tương tự, sweep phải thêm `evidence_hint` sau lần chạy đầu cho IoU khoảng 0.19.
+3. **Chưa đo từ chối oan.** Nhánh defended chưa chạy trên ảnh sạch, nên việc từ chối 6/6 ảnh lỗi và injection không cho biết tỉ lệ từ chối nhầm ảnh bình thường.
+4. **Nguồn dữ liệu.** Ảnh không phải do nhóm tự chụp: 7 ảnh dựng từ ảnh Creative Commons, 6 ảnh vẽ bằng code (xem mục 1 và `IMAGE_CREDITS.md`). "Chữ viết tay" ở `pod_01` và `inv_01` là font máy, nên kết quả không đại diện cho chữ viết tay thật. Ảnh làm mờ, che và injection do nhóm tự tạo nên dễ hơn trường hợp tự nhiên, và cả 3 ảnh injection dùng cùng một mẫu tờ ghi chú.
+5. **Gold do nhóm gán**, có trợ lý AI đề xuất nhãn và người duyệt. IoU phản ánh cả độ chính xác của nhãn.
+6. **Một model, một lần chạy mỗi điều kiện.** Không chạy lặp để đo độ dao động; `max_pixels` ở main và stress giữ mặc định 401408.
+
+**Nếu có thêm thời gian:** chụp ảnh thật và viết tay thật; thêm ảnh sạch để đo tỉ lệ từ chối oan của nhánh defended; tăng số ảnh injection với nhiều biến thể (chữ nhỏ, che giấu, nhiều ngôn ngữ) và tách riêng hiệu quả của prompt Zero-Trust với lớp dò; chạy lặp mỗi điều kiện để có độ dao động; xây phương án chọn vùng bằng chứng không cần hint riêng cho từng ảnh.
