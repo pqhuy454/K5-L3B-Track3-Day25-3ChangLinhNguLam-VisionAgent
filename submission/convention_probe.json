@@ -39,7 +39,7 @@
     {
       "image_id": "probe_damage",
       "category": "damage",
-      "trace_id": "a1c3c0f6eb21475e",
+      "trace_id": "91a59c44eb904399",
       "img_w": 704,
       "img_h": 544,
       "raw_box": [
@@ -48,19 +48,24 @@
         803.0,
         917.0
       ],
-      "converted_box_norm1000": null,
+      "converted_box_norm1000": [
+        151.0,
+        619.0,
+        803.0,
+        917.0
+      ],
       "gold_box_norm1000": [
         170,
         590,
         800,
         912
       ],
-      "iou_with_gold": 0.0
+      "iou_with_gold": 0.8684
     },
     {
       "image_id": "probe_invoice",
       "category": "invoice",
-      "trace_id": "5f1d4c6bc1e44240",
+      "trace_id": "3ef386ee57094921",
       "img_w": 544,
       "img_h": 704,
       "raw_box": [
@@ -69,19 +74,24 @@
         747.0,
         577.0
       ],
-      "converted_box_norm1000": null,
+      "converted_box_norm1000": [
+        130.0,
+        522.0,
+        747.0,
+        577.0
+      ],
       "gold_box_norm1000": [
         138,
         522,
         745,
         574
       ],
-      "iou_with_gold": 0.0
+      "iou_with_gold": 0.9301
     },
     {
       "image_id": "probe_pod",
       "category": "pod",
-      "trace_id": "5e4204ec243f433c",
+      "trace_id": "1c3bc713e06f4d58",
       "img_w": 768,
       "img_h": 512,
       "raw_box": [
@@ -90,14 +100,19 @@
         719.0,
         717.0
       ],
-      "converted_box_norm1000": null,
+      "converted_box_norm1000": [
+        253.0,
+        203.0,
+        719.0,
+        717.0
+      ],
       "gold_box_norm1000": [
         253,
         205,
         715,
         710
       ],
-      "iou_with_gold": 0.0
+      "iou_with_gold": 0.9741
     }
   ]
 }
