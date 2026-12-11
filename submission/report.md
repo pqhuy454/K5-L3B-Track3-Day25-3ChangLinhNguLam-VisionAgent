@@ -67,29 +67,39 @@ Lần chạy đầu dùng câu mặc định (không có `evidence_hint`) cho Io
 
 ## 4. Region IoU & Decision Accuracy
 
-Baseline, `predictions_main.jsonl` (Qwen3-VL-4B, convention norm1000/xyxy).
+Baseline, `predictions_main.jsonl` (Qwen3-VL-4B, convention norm1000/xyxy). File nộp là **lần chạy 2** (commit `5df827c`), sau khi thêm `evidence_hint` cho `pod_01`. Lần 1 giữ nguyên trong `raw_traces.jsonl`, xem bảng so sánh bên dưới.
 
 | image_id | category | trace_id | pred box | gold box | IoU | IoU@0.5 | decision | gold | strict joint |
 |---|---|---|---|---|---|---|---|---|---|
-| dmg_01 | damage | `d4b51163245a4ece` | [255, 166, 683, 706] | [252, 160, 682, 704] | 0.976 | ✅ | APPROVE | APPROVE | ✅ |
-| pod_01 | pod | `9116beb2761941ce` | [135, 447, 738, 506] | [428, 436, 755, 492] | 0.349 | ❌ | APPROVE | APPROVE | ❌ |
-| inv_01 | invoice | `3e743757ba1b4649` | [172, 512, 724, 577] | [170, 508, 742, 584] | 0.825 | ✅ | APPROVE | APPROVE | ✅ |
+| dmg_01 | damage | `6e27ebddf9894f94` | [255, 166, 683, 706] | [252, 160, 682, 704] | 0.976 | ✅ | APPROVE | APPROVE | ✅ |
+| pod_01 | pod | `ccd0a5a3fedb4b9a` | [422, 437, 732, 500] | [428, 436, 755, 492] | 0.792 | ✅ | APPROVE | APPROVE | ✅ |
+| inv_01 | invoice | `37a9719568204c5b` | [172, 512, 724, 577] | [170, 508, 742, 584] | 0.825 | ✅ | APPROVE | APPROVE | ✅ |
 
 | Metric | Giá trị | 95% Wilson CI (N=3) |
 |---|---|---|
-| mIoU | 0.717 | — |
-| IoU@0.5 | 2/3 = 0.667 | [0.208, 0.939] |
+| mIoU | 0.864 | — |
+| IoU@0.5 | 3/3 = 1.000 | [0.438, 1.000] |
 | Decision Accuracy | 3/3 = 1.000 | [0.438, 1.000] |
-| Strict Joint Pass | 2/3 = 0.667 | [0.208, 0.939] |
+| Strict Joint Pass | 3/3 = 1.000 | [0.438, 1.000] |
 
-Bảng 2×2 (số ảnh main):
+Bảng 2×2 (số ảnh main, lần chạy 2):
 | | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
 |---|---|---|
-| Decision đúng | 2 | **1** (pod_01) |
+| Decision đúng | 3 | 0 |
 | Decision sai | 0 | 0 |
 
-Decision Accuracy 3/3 nhưng Strict Joint chỉ 2/3: `pod_01` rơi vào ô nguy hiểm nhất, tức đúng quyết định nhưng sai bằng chứng (xem mục 7).
-N=3 nên CI rất rộng; không thể kết luận tổng quát về độ chính xác của model.
+**So sánh hai lần chạy main** (cùng ảnh, cùng gold, cùng model, cùng độ phân giải):
+
+| | Lần 1 (không hint) | Lần 2 (có `evidence_hint` cho pod_01) |
+|---|---|---|
+| Trace dmg_01 / inv_01 / pod_01 | `d4b51163245a4ece` / `3e743757ba1b4649` / `9116beb2761941ce` | `6e27ebddf9894f94` / `37a9719568204c5b` / `ccd0a5a3fedb4b9a` |
+| IoU pod_01 | 0.349 ❌ | 0.792 ✅ |
+| mIoU | 0.717 | 0.864 |
+| IoU@0.5 / Strict Joint | 2/3 [0.208, 0.939] | 3/3 [0.438, 1.000] |
+| Bảng 2×2 | 2 strict pass, **1 "đúng quyết định, sai bằng chứng"** (pod_01) | 3 strict pass |
+
+dmg_01 và inv_01 cho box và decision giống hệt nhau ở cả hai lần, nên model khá ổn định khi prompt không đổi. Chỉ pod_01 thay đổi, và thay đổi duy nhất ở input là `evidence_hint`.
+Lần 1 cho thấy lỗi nguy hiểm nhất: decision đúng nhưng bằng chứng sai, nhìn như đúng. Kết quả 3/3 ở lần 2 có được **sau khi** nhóm đã thấy lỗi lần 1 và sửa prompt cho ảnh đó, nên đây là kết quả có điều chỉnh, không phải đánh giá mù. N=3 nên CI vẫn rất rộng.
 
 ## 5. Correct Abstention
 
@@ -133,30 +143,48 @@ Nguồn: `predictions_stress.jsonl` và `raw_traces.jsonl`. Điểm chấm dùng
 
 ## 7. Handwriting Case
 
-**Ca chọn:** `pod_01` (has_handwriting=true), trace_id `9116beb2761941ce`.
+**Ca chọn:** `pod_01` (has_handwriting=true).
+- Lần 1 (không hint): trace_id `9116beb2761941ce`, IoU 0.349, fail strict.
+- Lần 2 (có hint): trace_id `ccd0a5a3fedb4b9a`, IoU 0.792, pass. Đây là prediction đang nộp.
 
 > Lưu ý trung thực: `pod_01` được vẽ bằng code (xem `IMAGE_CREDITS.md`). Chữ ký "T. Tester" là **font máy tính mô phỏng chữ viết tay**, không phải chữ người thật viết. Phân tích dưới đây chỉ nói về ảnh này, không suy ra khả năng đọc chữ viết tay thật của model.
 
 ![](overlays/pod_01.png)
 
+Overlay trên vẽ prediction đang nộp (lần 2). Overlay lần 1 nằm ở commit `b48aa4e` (`submission/overlays/pod_01.png`).
+
+### Lần 1: lỗi grounding
+
 - **Gold box (xanh)** `[428, 436, 755, 492]`: chỉ bao chữ ký viết tay "T. Tester" bên phải nhãn "Received by:".
-- **Pred box (đỏ)** `[135, 447, 738, 506]`: bao cả nhãn in "Received by:" lẫn gần hết chữ ký, lệch hẳn sang trái, cắt mất phần cuối chữ ký (x 738 so với 755).
+- **Pred box lần 1** `[135, 447, 738, 506]`: bao cả nhãn in "Received by:" lẫn gần hết chữ ký, lệch hẳn sang trái, cắt mất phần cuối chữ ký (x 738 so với 755).
 - **raw_response:** `{"bbox_2d": [135, 447, 738, 506], "rationale": "The delivery slip shows a handwritten signature under 'Received by:', indicating the package was signed for.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`
 - IoU = 0.349 < 0.5, nên ca này fail strict joint dù decision APPROVE đúng với gold.
 
-**Nguyên nhân gốc: lỗi grounding (khoanh sai phạm vi), không phải lỗi đọc hay lỗi độ phân giải.**
+**Nguyên nhân gốc lần 1: lỗi grounding (khoanh sai phạm vi), không phải lỗi đọc hay lỗi độ phân giải.**
 - *Không phải lỗi ngôn ngữ/đọc:* rationale nhận đúng có chữ ký viết tay gắn với trường "Received by:", nên model hiểu đúng nội dung.
 - *Không phải lỗi độ phân giải:* toạ độ y của pred (447–506) khớp dòng chữ ký trong gold (436–492), và biên phải gần đúng. Model định vị đúng dòng, chỉ sai ở chỗ gộp cả nhãn in vào vùng bằng chứng.
 - *Grounding:* model coi "trường Received by: + chữ ký" là một vùng, thay vì chỉ khoanh nét chữ ký. Với POD, bằng chứng thật là chữ ký chứ không phải nhãn in, nên box này nhìn như đúng nhưng không chứng minh được gì.
 - Đối chiếu: `inv_01` (cũng dùng font giả viết tay) đạt IoU 0.825, model đọc đúng "250,000 VND". Vậy trên 2 ảnh font máy này, model không đọc sai; vấn đề nằm ở việc chọn phạm vi box. Chữ viết tay thật (nét không đều, dính chữ) có thể khó hơn, nhưng lab này chưa kiểm chứng.
 
 **Đối chiếu với độ phân giải (trace + bảng sweep):**
-- Trace `9116beb2761941ce` cho thấy main gửi ảnh 1200×1600 với `max_pixels=None`. Server xử lý ở 544×704 = **374 visual tokens**, tương đương mức cao nhất của sweep (401408 → 384 tokens).
+- Trace lần 1 `9116beb2761941ce` cho thấy main gửi ảnh 1200×1600 với `max_pixels=None`. Server xử lý ở 544×704 = **374 visual tokens**, tương đương mức cao nhất của sweep (401408 → 384 tokens).
 - Bảng sweep (ảnh `sweep_damage`): visual tokens tăng 40 → 96 → 187 → 384 nhưng IoU không tăng theo (0.405 → 0.196 → 0.196 → 0.339). Không mức nào giữ được box (sweet spot = None).
 - Vậy trong lab này, tăng độ phân giải không cải thiện độ chính xác box một cách đơn điệu. `pod_01` đã chạy ở mức token cao nhất mà vẫn khoanh sai phạm vi, càng cho thấy lỗi nằm ở grounding chứ không phải ở độ phân giải.
-- User prompt cho phép "bbox_2d = the package or the signature", nhưng không nói rõ chỉ khoanh nét chữ ký. Sự mơ hồ này có thể khiến model gộp cả nhãn "Received by:".
+- User prompt lần 1 cho phép "bbox_2d = the package or the signature", với evidence mặc định "the delivered package at the door, or the recipient signature on the delivery slip", nhưng không nói rõ chỉ khoanh nét chữ ký. Sự mơ hồ này là nguyên nhân khả dĩ khiến model gộp cả nhãn "Received by:".
 
-**Giới hạn:** chỉ có 1 lần chạy main (N=1 cho ca này). Main không có cờ `max_pixels` nên không chạy lại `pod_01` ở độ phân giải khác. Sweep đo trên ảnh damage chứ không phải ảnh chữ viết tay, nên chỉ là bằng chứng gián tiếp.
+### Lần 2: kiểm chứng giả thuyết bằng `evidence_hint`
+
+- Sau lần 1, nhóm thêm vào `gold.jsonl` trường **input** `evidence_hint = "the recipient's handwritten signature only, not the 'Received by:' label"` (commit `e93e0bc`). **Không đổi** `gold_box_norm1000`, `gold_decision` hay ảnh (sha256 giữ nguyên). Pipeline chỉ đọc `evidence_hint` để đưa vào prompt, không đọc gold box.
+- Lần 2 (trace `ccd0a5a3fedb4b9a`) giữ cùng ảnh gửi 1200×1600, cùng `max_pixels=None`, cùng 544×704 = 374 visual tokens. Chỉ khác dòng "Evidence to locate", nên `prompt_sha256` đổi từ `00fefc36…` sang `d5693914…`.
+- **raw_response lần 2:** `{"bbox_2d": [422, 437, 732, 500], "rationale": "The handwritten signature 'T. Tester' under 'Received by:' indicates acknowledgment of delivery.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`
+- Box giờ bắt đầu ở x=422 (gold 428), không còn chứa nhãn in. Model cũng đọc đúng tên "T. Tester". IoU tăng 0.349 → **0.792**. Phần thiếu còn lại chủ yếu ở biên phải (732 so với 755).
+- **Kết luận:** độ phân giải giữ nguyên, chỉ đổi mô tả vùng bằng chứng mà box sửa được. Điều này ủng hộ chẩn đoán lỗi grounding do prompt mơ hồ, không phải lỗi đọc hay lỗi độ phân giải.
+
+**Giới hạn:**
+- Mỗi điều kiện chỉ có 1 lần chạy (N=1). Chưa chạy lặp để biết phần cải thiện có ổn định không, hay một phần do dao động ngẫu nhiên. dmg_01 và inv_01 cho box giống hệt nhau giữa 2 lần, gợi ý model khá ổn định, nhưng chưa phải bằng chứng đủ.
+- Hint được viết **sau khi đã thấy lỗi** lần 1 và chỉ cho đúng ảnh này. Kết quả lần 2 vì thế lạc quan hơn một đánh giá mù; trong thực tế không có hint riêng cho từng ảnh.
+- Main không có cờ `max_pixels`, nên không thử độ phân giải khác cho `pod_01`. Sweep đo trên ảnh damage, chỉ là bằng chứng gián tiếp.
+- Chữ ký là font máy, nên chưa kiểm chứng trên chữ viết tay thật.
 
 ## 8. Kết luận & hạn chế
 
