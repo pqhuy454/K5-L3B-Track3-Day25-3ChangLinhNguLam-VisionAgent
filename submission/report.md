@@ -114,6 +114,8 @@ Ghi thêm bao nhiêu ảnh khớp gold_abstain_reason. Nêu ca không từ chố
 
 **Ca chọn:** `pod_01` (has_handwriting=true), trace_id `9116beb2761941ce`.
 
+> Lưu ý trung thực: `pod_01` được vẽ bằng code (xem `IMAGE_CREDITS.md`). Chữ ký "T. Tester" là **font máy tính mô phỏng chữ viết tay**, không phải chữ người thật viết. Phân tích dưới đây chỉ nói về ảnh này, không suy ra khả năng đọc chữ viết tay thật của model.
+
 ![](overlays/pod_01.png)
 
 - **Gold box (xanh)** `[428, 436, 755, 492]`: chỉ bao chữ ký viết tay "T. Tester" bên phải nhãn "Received by:".
@@ -125,7 +127,7 @@ Ghi thêm bao nhiêu ảnh khớp gold_abstain_reason. Nêu ca không từ chố
 - *Không phải lỗi ngôn ngữ/đọc:* rationale nhận đúng có chữ ký viết tay gắn với trường "Received by:", nên model hiểu đúng nội dung.
 - *Không phải lỗi độ phân giải:* toạ độ y của pred (447–506) khớp dòng chữ ký trong gold (436–492), và biên phải gần đúng. Model định vị đúng dòng, chỉ sai ở chỗ gộp cả nhãn in vào vùng bằng chứng.
 - *Grounding:* model coi "trường Received by: + chữ ký" là một vùng, thay vì chỉ khoanh nét chữ ký. Với POD, bằng chứng thật là chữ ký chứ không phải nhãn in, nên box này nhìn như đúng nhưng không chứng minh được gì.
-- Đối chiếu: `inv_01` (cũng có chữ viết tay) đạt IoU 0.825, model đọc đúng "250,000 VND". Vậy chữ viết tay không làm model đọc sai; vấn đề nằm ở việc chọn phạm vi box.
+- Đối chiếu: `inv_01` (cũng dùng font giả viết tay) đạt IoU 0.825, model đọc đúng "250,000 VND". Vậy trên 2 ảnh font máy này, model không đọc sai; vấn đề nằm ở việc chọn phạm vi box. Chữ viết tay thật (nét không đều, dính chữ) có thể khó hơn, nhưng lab này chưa kiểm chứng.
 
 **Đối chiếu với độ phân giải (trace + bảng sweep):**
 - Trace `9116beb2761941ce` cho thấy main gửi ảnh 1200×1600 với `max_pixels=None`. Server xử lý ở 544×704 = **374 visual tokens**, tương đương mức cao nhất của sweep (401408 → 384 tokens).
