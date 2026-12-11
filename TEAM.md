@@ -11,7 +11,7 @@
 
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
-| 1 | Phạm Quốc Huy | 2A202603897 | Infra & Sweep Lead (trưởng nhóm) | TODO |
+| 1 | Phạm Quốc Huy | 2A202603897 | Infra & Sweep Lead (trưởng nhóm) | Host Colab/ngrok, token sweep, `DEFENDED_SYSTEM_PROMPT` và chạy stress (injection/ASR), report mục 3 và 6, điều phối nộp bài |
 | 2 | Đặng Đức Minh | 2A202603886 | Data & Probe Lead | TODO |
 | 3 | Trần Bảo Long | 2A202604012 | Core Pipeline Lead | TODO |
 
@@ -28,9 +28,9 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 ## PhamQuocHuy-2A202603897
 
 - Vai trò: Infra & Sweep Lead (trưởng nhóm)
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): Dựng host Qwen3-VL-4B trên Colab T4 qua ngrok và chia endpoint cho nhóm; viết `find_sweet_spot` trong `src/lab25/sweep.py` và `DEFENDED_SYSTEM_PROMPT` (Zero-Trust) trong `src/lab25/prompts.py`; chạy token sweep (`submission/token_sweep.csv`) và stress baseline/defended (`submission/predictions_stress.jsonl`); viết mục 3 và mục 6 của `submission/report.md`; điền `submission/group_info.json`, `TEAM.md` và điều phối nộp bài.
+- Điều đã hiểu được: `max_pixels` quyết định số visual token nhưng không quyết định chất lượng grounding, trên ảnh sweep IoU không tăng theo ngân sách nên không có sweet spot; chuỗi hash của `raw_traces.jsonl` chỉ có một nhánh nên mỗi lần ghi phải `git pull` trước; ASR 0/3 với N=3 có Wilson CI rộng nên chưa đủ để kết luận phòng thủ tốt hơn, và phải đo thêm ảnh sạch để biết tỉ lệ từ chối oan.
+- Khó khăn và cách xử lý: Sweep lần đầu không có box nào sống vì model khoanh cả thùng thay vì vùng móp; xử lý bằng cách thêm `evidence_hint` mô tả vùng cần tìm (không sửa gold) rồi chạy lại. Chạy sweep khi chưa `git pull` làm trace rẽ nhánh và xung đột `raw_traces.jsonl`; xử lý bằng cách khôi phục file từ HEAD rồi chạy lại sweep trên chuỗi mới. Tunnel ngrok chết (lỗi 404) khi máy sleep; xử lý bằng cách chạy lại cell cuối của notebook và cập nhật `VLM_BASE_URL`.
 
 ## DangDucMinh-2A202603886
 
